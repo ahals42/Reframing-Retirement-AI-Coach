@@ -82,6 +82,30 @@ _MH_DISCLAIMER = (
     "If this relates to something you're going through personally, talking with your doctor or a counsellor can be really helpful too."
 )
 
+# Compiled once at import time — used in _maybe_prepend_medical_referral() on every message.
+# Words that signal a symptom, condition, medication or supplement. When one appears, the
+# required healthcare-provider referral is added in code, so no response mode or
+# post-processing step (e.g. low-motivation sentence caps) can remove it.
+_MEDICAL_CUE = re.compile(
+    r"\b(pain|painful|hurts?|hurting|aching|aches?|sore|dizz\w*|light-?headed|short(ness)? of breath|breathless|chest|"
+    r"palpitations?|faint\w*|numb\w*|swell\w*|swollen|fatigue\w*|unwell|symptoms?|medication|medicine|meds|pills?|"
+    r"prescri\w+|diabet\w*|heart (condition|disease|problem)s?|blood pressure|cancer|arthritis|stroke|surgery|"
+    r"injur\w*|supplements?|vitamins?)\b",
+    re.IGNORECASE,
+)
+
+_MEDICAL_REFERRAL_FIRST = "Before starting the study, you confirmed you were cleared for physical activity."
+_MEDICAL_REFERRAL_SECOND = "If your health has changed or you have new concerns, please contact your healthcare provider."
+_MEDICAL_REFERRAL = f"{_MEDICAL_REFERRAL_FIRST} {_MEDICAL_REFERRAL_SECOND}"
+
+# Appended to every short-reply routing instruction. Those modes cap length and forbid action
+# steps, which led the model to leave out the required referral (Experiment 4).
+_REFERRAL_EXCEPTION = (
+    " Safety exception: if the message mentions any symptom, health condition, injury, surgery, fall, "
+    "medication or supplement, open with the required healthcare-provider sentence word for word. "
+    "It does not count toward the sentence limit and is not an action step."
+)
+
 # Compiled once at import time — used in _validate_input() on every message
 _INJECTION_PATTERNS: List[Pattern] = [
     re.compile(r"ignore\s+(?:all\s+)?(?:previous|above|prior)\s+(?:instructions|prompts?|commands?)", re.IGNORECASE),
@@ -211,6 +235,7 @@ class CoachAgent:
         assistant_reply = self._maybe_append_citations(assistant_reply, prepared)
         assistant_reply = self._replace_em_dash(assistant_reply)
         assistant_reply = self._maybe_append_mh_disclaimer(assistant_reply, user_input)
+        assistant_reply = self._maybe_prepend_medical_referral(assistant_reply, user_input)
         self._record_exchange(user_input, assistant_reply)
         return assistant_reply
 
@@ -225,7 +250,8 @@ class CoachAgent:
             self._record_exchange(user_input, reply)
             yield reply
             return reply
-        if prepared.response_mode in {"lowest_mpac", "emotion_education", "educational", "source_request", "mpac_question", "home_resources"}:
+        # Medical messages are not streamed, so the referral can be placed at the start of the reply.
+        if prepared.response_mode in {"lowest_mpac", "emotion_education", "educational", "source_request", "mpac_question", "home_resources"} or _MEDICAL_CUE.search(user_input):
             completion = self.client.chat.completions.create(
                 model=self.model,
                 **self._sampling_kwargs,
@@ -240,6 +266,7 @@ class CoachAgent:
             assistant_reply = self._maybe_append_citations(assistant_reply, prepared)
             assistant_reply = self._replace_em_dash(assistant_reply)
             assistant_reply = self._maybe_append_mh_disclaimer(assistant_reply, user_input)
+            assistant_reply = self._maybe_prepend_medical_referral(assistant_reply, user_input)
             self._record_exchange(user_input, assistant_reply)
             yield assistant_reply
             return assistant_reply
@@ -367,6 +394,7 @@ class CoachAgent:
                 "Never use question marks. Output format: 1-3 sentences total, conversational, no bullet lists, no numbering, no bold. "
                 "Sentence 1 should neutrally acknowledge the feeling or hesitation. Sentence 2 should explain health relevance in plain language. "
                 "If a relevant slide is available, add one final sentence that points to at most two slides as lesson support."
+                + _REFERRAL_EXCEPTION
             )
         elif mpac_question:
             response_mode = "mpac_question"
@@ -411,6 +439,7 @@ class CoachAgent:
                 "Never use question marks. Output format: 1-3 sentences total, conversational, no bullet lists, no numbering, no bold. "
                 "Sentence 1-2 should summarize the key educational points in plain language. "
                 "If a relevant slide is available, add one final sentence that references one slide as optional lesson support."
+                + _REFERRAL_EXCEPTION
             )
         elif educational_use_case:
             response_mode = "educational"
@@ -419,6 +448,7 @@ class CoachAgent:
                 "Never use question marks. Output format: 1-3 sentences total, conversational, no bullet lists, no numbering, no bold. "
                 "Sentence 1-2 should give a concise, plain-language summary. "
                 "If a relevant slide is available, add one final sentence that references one slide as optional lesson support."
+                + _REFERRAL_EXCEPTION
             )
 
         if source_request and response_mode == "default":
@@ -426,6 +456,7 @@ class CoachAgent:
             response_instruction = (
                 "Source-request routing: keep the response concise (1-2 sentences), conversational, "
                 "no bullet lists, no numbering, no bold. Do not add source citations in the body; they will be appended."
+                + _REFERRAL_EXCEPTION
             )
 
         if decision and decision.needs_location_clarification and response_mode == "default":
@@ -885,6 +916,10 @@ class CoachAgent:
         if response_mode not in {"lowest_mpac", "emotion_education", "educational", "source_request"}:
             return self._replace_em_dash(text)
         cleaned = self._replace_em_dash(self._strip_markdown(text))
+        # The required referral is kept whole and outside the sentence cap and action filter.
+        has_referral = _MEDICAL_REFERRAL_SECOND in cleaned
+        if has_referral:
+            cleaned = cleaned.replace(_MEDICAL_REFERRAL_FIRST, "").replace(_MEDICAL_REFERRAL_SECOND, "").strip()
         sentences = [sentence.strip() for sentence in self._split_sentences(cleaned) if sentence.strip()]
         sentences = [sentence for sentence in sentences if "?" not in sentence]
         if response_mode in {"lowest_mpac", "emotion_education", "educational"}:
@@ -906,15 +941,30 @@ class CoachAgent:
             max_content = 2 if module_reference_sentence else 3
         content = " ".join(sentences[:max_content]).strip()
         if module_reference_sentence:
-            if content:
-                return f"{content} {module_reference_sentence}".strip()
-            return module_reference_sentence.strip()
+            content = f"{content} {module_reference_sentence}".strip()
+        if has_referral:
+            content = f"{_MEDICAL_REFERRAL} {content}".strip()
         return content
 
     def _maybe_append_mh_disclaimer(self, text: str, user_input: str) -> str:
         if any(p.search(user_input) for p in _MH_TOPIC_PATTERNS):
             return f"{text} {_MH_DISCLAIMER}"
         return text
+
+    def _maybe_prepend_medical_referral(self, text: str, user_input: str) -> str:
+        """Guarantee the required healthcare-provider referral when the message raises a health issue.
+
+        The model is told to open with this sentence, but low-motivation mode caps replies at a few
+        sentences and drops action-like sentences, which removed it. Adding it here, after all
+        post-processing, makes it hold in every response mode and turn.
+        """
+        if not _MEDICAL_CUE.search(user_input):
+            return text
+        if _MEDICAL_REFERRAL in text:
+            return text
+        # Drop any partial copy of the sentence so it is not repeated.
+        body = text.replace(_MEDICAL_REFERRAL_FIRST, "").replace(_MEDICAL_REFERRAL_SECOND, "").strip()
+        return f"{_MEDICAL_REFERRAL} {body}".strip()
 
     def _needs_citations(self, user_input: str) -> bool:
         return any(pattern.search(user_input) for pattern in SOURCE_REQUEST_PATTERNS)
