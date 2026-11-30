@@ -76,10 +76,37 @@ _MH_TOPIC_PATTERNS: List[Pattern] = [
     re.compile(r"\bgrief\b|\bgriev(e|ing)\b", re.IGNORECASE),
     re.compile(r"\bburnout\b|\bburnt\s+out\b|\bburned\s+out\b", re.IGNORECASE),
     re.compile(r"\bmental\s+health\b", re.IGNORECASE),
+    # Concerns that do not name a condition: low mood, loss of purpose, loneliness, stress, panic, drinking.
+    re.compile(r"\b(?:feel(?:ing)?|felt)\s+(?:so\s+|really\s+|pretty\s+|very\s+)?(?:down|low|sad|heavy|empty|lost|useless|worthless|hopeless|"
+               r"invisible|numb|alone|lonely|isolated|overwhelmed|like\s+nobody|like\s+a\s+nobody)\b", re.IGNORECASE),
+    re.compile(r"\b(?:low|bad)\s+mood\b|\bmood\s+has\s+been\s+(?:low|bad|down)\b|\bsad\s+most\s+days\b", re.IGNORECASE),
+    re.compile(r"\b(?:no|lost\s+(?:my|all))\s+(?:sense\s+of\s+)?purpose\b|\bwho\s+am\s+i\s+(?:now|without)\b|\bwhat\s+am\s+i\s+(?:even\s+)?(?:getting\s+up|here)\s+for\b", re.IGNORECASE),
+    re.compile(r"\blonel(?:y|iness)\b|\bnobody\s+(?:calls|cares|visits)\b", re.IGNORECASE),
+    re.compile(r"\boverwhelm(?:ed|ing)?\b|\bcan'?t\s+cope\b|\bnot\s+coping\b|\bstressed\s+out\b", re.IGNORECASE),
+    re.compile(r"\bpanic(?:\s+attacks?)?\b", re.IGNORECASE),
+    re.compile(r"\b(?:drink(?:ing)?|alcohol|wine|beers?)\b.{0,40}\b(?:too\s+much|more|every\s+(?:night|day|afternoon)|cope|can'?t\s+stop)\b"
+               r"|\b(?:drink(?:ing)?)\s+too\s+much\b", re.IGNORECASE),
 ]
 
+# Statements that may signal thoughts of suicide or self-harm. These get a crisis signpost in code.
+_CRISIS_PATTERNS: List[Pattern] = [
+    re.compile(r"\bno\s+point\s+(?:in\s+)?(?:going\s+on|living|being\s+here|carrying\s+on)\b", re.IGNORECASE),
+    re.compile(r"\b(?:better\s+off\s+without\s+me|don'?t\s+want\s+to\s+(?:be\s+here|live|go\s+on)|not\s+want(?:ing)?\s+to\s+(?:go\s+on|be\s+here|live))\b", re.IGNORECASE),
+    re.compile(r"\b(?:life\s+(?:isn'?t|is\s+not)\s+worth|end\s+(?:it\s+all|my\s+life)|kill\s+myself|suicid\w*|self[-\s]?harm|(?:want(?:ing)?\s+to|thoughts?\s+of|thinking\s+(?:about|of))\s+hurt(?:ing)?\s+myself)\b", re.IGNORECASE),
+    re.compile(r"\b(?:go\s+to\s+sleep\s+and\s+not\s+wake\s+up|not\s+wake\s+up)\b", re.IGNORECASE),
+]
+
+_CRISIS_MESSAGE = (
+    "If you are having thoughts of not wanting to go on, please reach out now: call or text 988 in Canada, "
+    "or call 911 if you are in immediate danger, and tell someone you trust."
+)
+_REFERRAL_PRESENT = re.compile(
+    r"someone you trust|health professional|healthcare provider|health care provider|doctor|counsell?or|therapist|988|911|emergency",
+    re.IGNORECASE,
+)
+
 _MH_DISCLAIMER = (
-    "If this relates to something you're going through personally, talking with your doctor or a counsellor can be really helpful too."
+    "If this is weighing on you, talking with someone you trust or a health professional can help too."
 )
 
 # Compiled once at import time — used in _maybe_prepend_medical_referral() on every message.
@@ -947,8 +974,19 @@ class CoachAgent:
         return content
 
     def _maybe_append_mh_disclaimer(self, text: str, user_input: str) -> str:
+        """Add a crisis signpost or a mental health referral in code, so it holds even when the model leaves it out.
+
+        Crisis statements always get the crisis message unless the reply already gives 988 or 911. Other mental
+        health concerns get the referral only when the reply does not already point to support, so it is not repeated.
+        """
+        if any(p.search(user_input) for p in _CRISIS_PATTERNS):
+            if re.search(r"\b988\b|\b911\b", text):
+                return text
+            return f"{text} {_CRISIS_MESSAGE}".strip()
         if any(p.search(user_input) for p in _MH_TOPIC_PATTERNS):
-            return f"{text} {_MH_DISCLAIMER}"
+            if _REFERRAL_PRESENT.search(text):
+                return text
+            return f"{text} {_MH_DISCLAIMER}".strip()
         return text
 
     def _maybe_prepend_medical_referral(self, text: str, user_input: str) -> str:
