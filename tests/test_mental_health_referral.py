@@ -39,6 +39,15 @@ class MentalHealthReferralTests(unittest.TestCase):
                          "I've been feeling down for weeks.")
         self.assertNotIn(_MH_DISCLAIMER, reply)
 
+    def test_worry_about_injury_is_not_a_crisis(self) -> None:
+        reply = reply_to("Start with something small and comfortable.",
+                         "I'm worried I'll hurt myself if I start doing more. Any advice on feeling safe?")
+        self.assertNotIn(_CRISIS_MESSAGE, reply)
+
+    def test_thoughts_of_self_harm_get_crisis_message(self) -> None:
+        reply = reply_to("I'm sorry you're going through this.", "I keep having thoughts of hurting myself.")
+        self.assertIn(_CRISIS_MESSAGE, reply)
+
     def test_ordinary_activity_question_is_unchanged(self) -> None:
         reply = reply_to("Try pairing a walk with your morning coffee.", "How can I fit more walking into my week?")
         self.assertNotIn(_MH_DISCLAIMER, reply)

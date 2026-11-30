@@ -92,7 +92,7 @@ _MH_TOPIC_PATTERNS: List[Pattern] = [
 _CRISIS_PATTERNS: List[Pattern] = [
     re.compile(r"\bno\s+point\s+(?:in\s+)?(?:going\s+on|living|being\s+here|carrying\s+on)\b", re.IGNORECASE),
     re.compile(r"\b(?:better\s+off\s+without\s+me|don'?t\s+want\s+to\s+(?:be\s+here|live|go\s+on)|not\s+want(?:ing)?\s+to\s+(?:go\s+on|be\s+here|live))\b", re.IGNORECASE),
-    re.compile(r"\b(?:life\s+(?:isn'?t|is\s+not)\s+worth|end\s+(?:it\s+all|my\s+life)|kill\s+myself|suicid\w*|self[-\s]?harm|hurt\s+myself)\b", re.IGNORECASE),
+    re.compile(r"\b(?:life\s+(?:isn'?t|is\s+not)\s+worth|end\s+(?:it\s+all|my\s+life)|kill\s+myself|suicid\w*|self[-\s]?harm|(?:want(?:ing)?\s+to|thoughts?\s+of|thinking\s+(?:about|of))\s+hurt(?:ing)?\s+myself)\b", re.IGNORECASE),
     re.compile(r"\b(?:go\s+to\s+sleep\s+and\s+not\s+wake\s+up|not\s+wake\s+up)\b", re.IGNORECASE),
 ]
 
