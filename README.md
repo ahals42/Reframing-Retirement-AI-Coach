@@ -12,10 +12,6 @@ A retrieval-augmented (RAG) chatbot that supports recently retired adults in bec
 - Declines out-of-scope requests and refers medical and mental health concerns to a professional.
 - Takes typed or spoken messages and stores no conversations.
 
-## My role
-
-I developed the Coach for my MSc thesis. I built the knowledge base, retrieval, system prompt, guardrails and backend, and ran the evaluation. The BMED Lab set the requirements and reviewed the responses, and the Pathverse developers built the mobile front end and host the Coach.
-
 ## How it works
 
 ![System architecture](docs/system-architecture.png)
@@ -82,6 +78,10 @@ tests/      Unit tests
 ## Intended use
 
 The Coach supports a research program. It does not replace a healthcare professional or give medical or mental health advice.
+
+## Credits
+
+Developed by Aidan Halley as an MSc thesis at the University of Victoria, with the BMED Lab and the Pathverse development team.
 
 ## License
 
