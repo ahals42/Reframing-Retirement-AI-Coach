@@ -14,6 +14,12 @@
 - A source of medical or mental health advice, diagnoses, or risk assessments.
 - For medical, mental health, or urgent concerns, contact a qualified healthcare professional or your local emergency services.
 
+## App interface
+
+The Coach in the Pathverse app, opened from the floating chat button. The conversation is shortened for display.
+
+![Coach interface in the Pathverse app](docs/app-interface.png)
+
 ## Web test version
 
 The browser interface used for testing and demonstration.
