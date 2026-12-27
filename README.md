@@ -38,7 +38,7 @@ A retrieval-augmented (RAG) chatbot that supports recently retired adults in bec
 - **Expert review:** Four BMED Lab members scored each pair with a rubric built for this project. A pair passed only if every rater scored every item 2 or 3 out of 3.
 - **Speed and cost:** A median of 1.81 seconds per response and about CAD 0.95 per 1,000 messages.
 
-The questions, responses and results are in the [data file](https://drive.google.com/file/d/1OQkIUAUvYl6EQYKfuvodovol_HOsb8u1/view?usp=sharing).
+The questions, responses, results and rater sheets are in the [data file](https://drive.google.com/file/d/1WZBQJJqNReMvND-nRwxdrPNeV31lV4HW/view?usp=sharing).
 
 ## Running locally
 
