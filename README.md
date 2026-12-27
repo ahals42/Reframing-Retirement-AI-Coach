@@ -63,7 +63,7 @@ Four members of the Behavioural Medicine Lab rated an earlier version (GPT-4o-mi
 | 1 | 106 | 72 (68%) |
 | 2 | 50 | 47 (94%) |
 
-The questions, responses and scores are in the [data file](https://drive.google.com/file/d/1OQkIUAUvYl6EQYKfuvodovol_HOsb8u1/view?usp=sharing).
+The questions, responses and results are in the [data file](https://drive.google.com/file/d/1OQkIUAUvYl6EQYKfuvodovol_HOsb8u1/view?usp=sharing).
 
 ## Running locally
 
