@@ -81,7 +81,7 @@ The Coach supports a research program. It does not replace a healthcare professi
 
 ## Credits
 
-Developed by Aidan Halley as an MSc thesis at the University of Victoria, with the BMED Lab and the Pathverse development team.
+Developed by Aidan Halley as an MSc thesis at the University of Victoria. The Coach was co-designed with UVic’s Behavioural Medicine Laboratory (BMED Lab), and the Pathverse developers helped integrate it into the mobile app.
 
 ## License
 
